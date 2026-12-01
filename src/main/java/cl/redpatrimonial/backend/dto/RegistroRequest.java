@@ -2,6 +2,7 @@ package cl.redpatrimonial.backend.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -19,4 +20,8 @@ public class RegistroRequest {
     @NotBlank(message = "La contraseña es obligatoria")
     @Size(min = 4, message = "La contraseña debe tener al menos 4 caracteres")
     private String pass;
+
+    // los encargados no se registran solos, los crea el arzobispado
+    @Pattern(regexp = "TURISTA|COLEGIO", message = "El rol debe ser TURISTA o COLEGIO")
+    private String rol = "TURISTA";
 }

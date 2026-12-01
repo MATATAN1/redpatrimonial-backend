@@ -14,6 +14,7 @@ import cl.redpatrimonial.backend.model.Lugar;
 public interface LugarMapper {
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "estado", ignore = true)
     Lugar toModel(LugarRequest request);
 
     LugarResponse toResponse(Lugar lugar);
@@ -21,5 +22,6 @@ public interface LugarMapper {
     List<LugarResponse> toResponseList(List<Lugar> lugares);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "estado", ignore = true)
     void actualizar(LugarRequest request, @MappingTarget Lugar lugar);
 }

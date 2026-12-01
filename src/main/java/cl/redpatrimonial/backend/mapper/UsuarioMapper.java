@@ -13,8 +13,10 @@ import cl.redpatrimonial.backend.model.Usuario;
 public interface UsuarioMapper {
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "lugar", ignore = true)
     Usuario toModel(RegistroRequest request);
 
+    @Mapping(target = "lugarId", source = "lugar.id")
     UsuarioResponse toResponse(Usuario usuario);
 
     List<UsuarioResponse> toResponseList(List<Usuario> usuarios);

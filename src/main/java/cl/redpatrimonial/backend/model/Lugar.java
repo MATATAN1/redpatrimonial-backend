@@ -42,6 +42,10 @@ public class Lugar {
 
     private boolean abierto;
 
+    // Abierto, Cerrado o En celebración (lo cambia el encargado del recinto)
+    @Column(length = 20)
+    private String estado;
+
     private String resumenHorario;
 
     @Column(length = 1000)

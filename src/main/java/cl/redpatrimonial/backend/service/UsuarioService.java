@@ -45,6 +45,9 @@ public class UsuarioService {
         usuario.setNombre(request.getNombre().trim());
         usuario.setMail(mail);
         usuario.setPass(passwordEncoder.encode(request.getPass()));
+        if (usuario.getRol() == null) {
+            usuario.setRol("TURISTA");
+        }
         return usuarioMapper.toResponse(usuarioRepository.save(usuario));
     }
 

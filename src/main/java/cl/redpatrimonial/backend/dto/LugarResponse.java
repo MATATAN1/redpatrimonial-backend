@@ -17,6 +17,7 @@ public class LugarResponse {
     private String comuna;
     private String direccion;
     private boolean abierto;
+    private String estado;
     private String resumenHorario;
     private String historia;
     private String anio;

@@ -1,5 +1,6 @@
 package cl.redpatrimonial.backend.seeder;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -7,6 +8,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import cl.redpatrimonial.backend.model.Aviso;
 import cl.redpatrimonial.backend.model.Evento;
 import cl.redpatrimonial.backend.model.Guia;
 import cl.redpatrimonial.backend.model.GuiaVoluntario;
@@ -15,6 +17,7 @@ import cl.redpatrimonial.backend.model.Ruta;
 import cl.redpatrimonial.backend.model.Salida;
 import cl.redpatrimonial.backend.model.Solicitud;
 import cl.redpatrimonial.backend.model.Usuario;
+import cl.redpatrimonial.backend.repository.AvisoRepository;
 import cl.redpatrimonial.backend.repository.EventoRepository;
 import cl.redpatrimonial.backend.repository.GuiaRepository;
 import cl.redpatrimonial.backend.repository.GuiaVoluntarioRepository;
@@ -39,13 +42,17 @@ public class DatosSeeder implements CommandLineRunner {
     private final SalidaRepository salidaRepository;
     private final SolicitudRepository solicitudRepository;
     private final GuiaVoluntarioRepository guiaVoluntarioRepository;
+    private final AvisoRepository avisoRepository;
     private final PasswordEncoder passwordEncoder;
 
+    private static final String MAIL_ENCARGADO = "cr.gaticao@admin.cl";
+
     private void sembrarEncargado() {
-        if (!usuarioRepository.existsByMail("cr.gaticao@admin.cl")) {
+        if (!usuarioRepository.existsByMail(MAIL_ENCARGADO)) {
             usuarioRepository.save(Usuario.builder()
                     .nombre("Encargado Santa Clara")
-                    .mail("cr.gaticao@admin.cl")
+                    .mail(MAIL_ENCARGADO)
+                    .rol("ENCARGADO")
                     .pass(passwordEncoder.encode("123"))
                     .build());
             log.info("Seeder: usuario encargado creado");
@@ -137,6 +144,7 @@ public class DatosSeeder implements CommandLineRunner {
 
         if (lugarRepository.count() > 0) {
             log.info("Seeder omitido: la base de datos ya contiene información");
+            completarDatosNuevos();
             return;
         }
 
@@ -232,6 +240,41 @@ public class DatosSeeder implements CommandLineRunner {
         log.info("  {} guías", guiaRepository.count());
         log.info("  {} usuario demo (demo@ejemplo.cl)", usuarioRepository.count());
         log.info("======================================");
+
+        completarDatosNuevos();
+    }
+
+    // COMPLETA LAS COLUMNAS NUEVAS (rol, estado) Y EL PRIMER AVISO
+    // ddl-auto=update agrega las columnas vacias en una base que ya existia, por eso se rellenan aqui
+    private void completarDatosNuevos() {
+        Lugar santaClara = lugarRepository.findFirstByNombre("Parroquia Santa Clara del Valle").orElse(null);
+
+        for (Usuario usuario : usuarioRepository.findAll()) {
+            if (usuario.getRol() == null) {
+                usuario.setRol(MAIL_ENCARGADO.equals(usuario.getMail()) ? "ENCARGADO" : "TURISTA");
+            }
+            if ("ENCARGADO".equals(usuario.getRol()) && usuario.getLugar() == null) {
+                usuario.setLugar(santaClara);
+            }
+            usuarioRepository.save(usuario);
+        }
+
+        for (Lugar lugar : lugarRepository.findAll()) {
+            if (lugar.getEstado() == null) {
+                lugar.setEstado(lugar.isAbierto() ? "Abierto" : "Cerrado");
+                lugarRepository.save(lugar);
+            }
+        }
+
+        if (avisoRepository.count() == 0) {
+            lugarRepository.findFirstByNombre("Capilla San Rafael").ifPresent(capilla ->
+                    avisoRepository.save(Aviso.builder()
+                            .texto("Capilla San Rafael abrirá hoy en horario especial de 15:00 a 17:00.")
+                            .fecha(LocalDateTime.now())
+                            .lugar(capilla)
+                            .build()));
+        }
+        log.info("Seeder: roles, estados y avisos completos ({} avisos)", avisoRepository.count());
     }
 
     private Evento evento(String fecha, String dia, String mes, String titulo, String hora, String distancia, Lugar lugar) {
